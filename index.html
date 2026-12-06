@@ -5,331 +5,382 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>共テ地理 模試（公開版）</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
-         background:#f4f6f8; color:#1c2430; font-size:17px; line-height:1.65; }
-  header { background:#205c40; color:#fff; padding:12px 16px; position:sticky; top:0; z-index:10;
-           display:flex; justify-content:space-between; align-items:center; }
-  header .ttl { font-weight:700; font-size:18px; }
-  #timer { font-variant-numeric: tabular-nums; font-weight:700; background:rgba(255,255,255,.15);
-           padding:2px 10px; border-radius:999px; }
-  #timer.warn { background:#b3261e; }
-  main { max-width:760px; margin:0 auto; padding:14px 14px 110px; }
-  .card { background:#fff; border-radius:14px; padding:18px; margin-bottom:14px;
-          box-shadow:0 1px 4px rgba(0,0,0,.08); }
-  button { font-size:17px; border:none; border-radius:10px; padding:13px 18px; cursor:pointer; }
-  .primary { background:#205c40; color:#fff; width:100%; font-weight:700; }
-  .sub { background:#e4eae7; color:#1c2430; }
-  .danger { background:#b3261e; color:#fff; }
-  input[type=text] { width:100%; font-size:18px; padding:12px; border:2px solid #c4cfc9;
-                     border-radius:10px; margin:8px 0 14px; }
-  .choice { display:block; width:100%; text-align:left; background:#f0f3f1; margin:8px 0;
-            padding:14px; border-radius:10px; border:2px solid transparent; white-space:pre-wrap; }
-  .choice.sel { border-color:#205c40; background:#e2efe7; }
-  .choice.right { border-color:#2e7d32; background:#e3f2e4; }
-  .choice.wrong { border-color:#b3261e; background:#fbe7e5; }
-  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:15.5px; }
-  th, td { border:1px solid #b9c4be; padding:6px 8px; text-align:center; }
-  th { background:#eef3f0; }
-  .cap { font-size:13.5px; color:#5a665f; margin-top:4px; }
-  .material { font-size:16.5px; }
-  .secnav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-  .secnav button { padding:7px 10px; font-size:14.5px; background:#e4eae7; }
-  .secnav button.cur { background:#205c40; color:#fff; }
-  .qnum { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0; }
-  .qnum button { width:38px; height:38px; padding:0; font-size:14.5px; background:#eef1ef; border-radius:8px; }
-  .qnum button.ans { background:#9fc5ae; }
-  .qnum button.cur { outline:3px solid #205c40; }
-  .bottombar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid #d5dcd8;
-               padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-index:10; }
-  .bottombar button { flex:1; }
-  .expl { background:#f2f7f3; border-left:5px solid #205c40; padding:12px 14px; border-radius:8px; margin-top:12px; }
-  .expl .trap { color:#8a5a00; }
-  .score-big { font-size:44px; font-weight:800; text-align:center; }
-  .bar { height:14px; background:#e4eae7; border-radius:7px; overflow:hidden; }
-  .bar > div { height:100%; background:#205c40; }
-  .rk td, .rk th { text-align:left; }
-  .hidden { display:none; }
-  .muted { color:#5a665f; font-size:14.5px; }
-  .ok { color:#2e7d32; font-weight:700; } .ng { color:#b3261e; font-weight:700; }
+* { box-sizing: border-box;}
+body { margin:0; font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+background:#f4f6f8; color:#1c2430; font-size:17px; line-height:1.65;}
+header { background:#205c40; color:#fff; padding:12px 16px; position:sticky; top:0; z-index:10;
+display:flex; justify-content:space-between; align-items:center;}
+header.ttl { font-weight:700; font-size:18px;}
+#timer { font-variant-numeric: tabular-nums; font-weight:700; background:rgba(255,255,255,.15);
+padding:2px 10px; border-radius:999px;}
+#timer.warn { background:#b3261e;}
+main { max-width:760px; margin:0 auto; padding:14px 14px 110px;}
+.card { background:#fff; border-radius:14px; padding:18px; margin-bottom:14px;
+box-shadow:0 1px 4px rgba(0,0,0,.08);}
+button { font-size:17px; border:none; border-radius:10px; padding:13px 18px; cursor:pointer;}
+.primary { background:#205c40; color:#fff; width:100%; font-weight:700;}
+.sub { background:#e4eae7; color:#1c2430;}
+.danger { background:#b3261e; color:#fff;}
+input[type=text] { width:100%; font-size:18px; padding:12px; border:2px solid #c4cfc9;
+border-radius:10px; margin:8px 0 14px;}
+.choice { display:block; width:100%; text-align:left; background:#f0f3f1; margin:8px 0;
+padding:14px; border-radius:10px; border:2px solid transparent; white-space:pre-wrap;}
+.choice.sel { border-color:#205c40; background:#e2efe7;}
+.choice.right { border-color:#2e7d32; background:#e3f2e4;}
+.choice.wrong { border-color:#b3261e; background:#fbe7e5;}
+table { border-collapse:collapse; width:100%; margin:10px 0; font-size:15.5px;}
+th, td { border:1px solid #b9c4be; padding:6px 8px; text-align:center;}
+th { background:#eef3f0;}
+.cap { font-size:13.5px; color:#5a665f; margin-top:4px;}
+.material { font-size:16.5px;}
+.secnav { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;}
+.secnav button { padding:7px 10px; font-size:14.5px; background:#e4eae7;}
+.secnav button.cur { background:#205c40; color:#fff;}
+.qnum { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0;}
+.qnum button { width:38px; height:38px; padding:0; font-size:14.5px; background:#eef1ef; border-radius:8px;}
+.qnum button.ans { background:#9fc5ae;}
+.qnum button.cur { outline:3px solid #205c40;}
+.bottombar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid #d5dcd8;
+padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-index:10;}
+.bottombar button { flex:1;}
+.expl { background:#f2f7f3; border-left:5px solid #205c40; padding:12px 14px; border-radius:8px; margin-top:12px;}
+.expl.trap { color:#8a5a00;}
+.score-big { font-size:44px; font-weight:800; text-align:center;}
+.bar { height:14px; background:#e4eae7; border-radius:7px; overflow:hidden;}
+.bar > div { height:100%; background:#205c40;}
+.rk td,.rk th { text-align:left;}
+.hidden { display:none;}
+.muted { color:#5a665f; font-size:14.5px;}
+.ok { color:#2e7d32; font-weight:700;}.ng { color:#b3261e; font-weight:700;}
+.exam-picker { display:flex; gap:8px; margin:10px 0 4px;}
+.exam-picker button { flex:1; background:#e4eae7; color:#1c2430; font-weight:700;}
+.exam-picker button.cur { background:#205c40; color:#fff;}
+.rk-tabs { display:flex; gap:8px; margin-bottom:12px;}
+.rk-tabs button { flex:1; padding:9px 10px; font-size:15.5px; background:#e4eae7;}
+.rk-tabs button.cur { background:#205c40; color:#fff; font-weight:700;}
 </style>
 </head>
 <body>
 <header><span class="ttl">共テ地理 模試</span><span id="timer" class="hidden">60:00</span></header>
 <main>
-  <!-- nickname -->
-  <section id="scr-setup" class="card hidden">
-    <h2>ニックネームを決めてください</h2>
-    <p>ランキングにはこの名前で載ります。あとから変更できます。</p>
-    <input type="text" id="nick-input" maxlength="20" placeholder="ニックネーム">
-    <button class="primary" id="nick-btn">はじめる</button>
-  </section>
+<!-- nickname -->
+<section id="scr-setup" class="card hidden">
+<h2>ニックネームを決めてください</h2>
+<p>ランキングにはこの名前で載ります。あとから変更できます。</p>
+<input type="text" id="nick-input" maxlength="20" placeholder="ニックネーム">
+<button class="primary" id="nick-btn">はじめる</button>
+</section>
 
-  <!-- home -->
-  <section id="scr-home" class="hidden">
-    <div class="card">
-      <p style="margin:0">こんにちは、<b id="home-nick"></b> さん
-        <button class="sub" id="rename-btn" style="padding:5px 10px;font-size:14px">変更</button></p>
-      <p class="muted" id="home-best"></p>
-      <div id="resume-box" class="hidden" style="margin-top:10px">
-        <p><b>解きかけの模試があります</b>（<span id="resume-info"></span>）</p>
-        <button class="primary" id="resume-btn">続きから再開する</button>
-        <button class="sub" id="discard-btn" style="width:100%;margin-top:8px">破棄して最初から</button>
-      </div>
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">モードを選ぶ</h3>
-      <button class="primary" id="start-exam">本番モード（60分・ランキング対象）</button>
-      <button class="sub" id="start-practice" style="width:100%;margin-top:10px">練習モード（その場で解説・ランキング対象外）</button>
-      <p class="muted">本番モードは回答が自動保存され、途中で閉じても続きから再開できます。ただし制限時間は閉じている間も進みます。</p>
-    </div>
-    <div class="card">
-      <button class="sub" id="show-ranking" style="width:100%">ランキングを見る</button>
-    </div>
-  </section>
+<!-- home -->
+<section id="scr-home" class="hidden">
+<div class="card">
+<p style="margin:0">こんにちは、<b id="home-nick"></b> さん
+<button class="sub" id="rename-btn" style="padding:5px 10px;font-size:14px">変更</button></p>
+<h3 style="margin:14px 0 0">受ける模試を選ぶ</h3>
+<div class="exam-picker" id="exam-picker"></div>
+<p class="muted" id="home-best"></p>
+<div id="resume-box" class="hidden" style="margin-top:10px">
+<p><b>解きかけの模試があります</b>（<span id="resume-info"></span>）</p>
+<button class="primary" id="resume-btn">続きから再開する</button>
+<button class="sub" id="discard-btn" style="width:100%;margin-top:8px">破棄して最初から</button>
+</div>
+</div>
+<div class="card">
+<h3 style="margin-top:0">モードを選ぶ</h3>
+<button class="primary" id="start-exam">本番モード（60分・ランキング対象）</button>
+<button class="sub" id="start-practice" style="width:100%;margin-top:10px">練習モード（その場で解説・ランキング対象外）</button>
+<p class="muted">本番モードは回答が自動保存され、途中で閉じても続きから再開できます。ただし制限時間は閉じている間も進みます。解きかけの記録は回ごとに別々に保存されます。</p>
+</div>
+<div class="card">
+<button class="sub" id="show-ranking" style="width:100%">ランキングを見る</button>
+</div>
+</section>
 
-  <!-- exam -->
-  <section id="scr-exam" class="hidden">
-    <div class="secnav" id="secnav"></div>
-    <div class="card">
-      <div class="muted" id="q-meta"></div>
-      <div class="material" id="q-material"></div>
-      <p id="q-text" style="white-space:pre-wrap"></p>
-      <div id="q-choices"></div>
-      <div id="q-expl" class="hidden"></div>
-    </div>
-    <div class="qnum" id="qnum"></div>
-  </section>
+<!-- exam -->
+<section id="scr-exam" class="hidden">
+<div class="secnav" id="secnav"></div>
+<div class="card">
+<div class="muted" id="q-meta"></div>
+<div class="material" id="q-material"></div>
+<p id="q-text" style="white-space:pre-wrap"></p>
+<div id="q-choices"></div>
+<div id="q-expl" class="hidden"></div>
+</div>
+<div class="qnum" id="qnum"></div>
+</section>
 
-  <!-- result -->
-  <section id="scr-result" class="hidden">
-    <div class="card">
-      <div class="score-big"><span id="r-score"></span> / 100点</div>
-      <p style="text-align:center">京大換算（×0.5）：<b id="r-kyoto"></b>点 ／ 目標 82〜88点・最低ライン 75点</p>
-      <p style="text-align:center" id="r-ranked" class="muted"></p>
-      <div id="r-sections"></div>
-      <button class="sub" id="r-ranking" style="width:100%;margin-top:12px">ランキングを見る</button>
-      <button class="primary" id="r-home" style="margin-top:10px">ホームに戻る</button>
-    </div>
-    <div id="r-review"></div>
-  </section>
+<!-- result -->
+<section id="scr-result" class="hidden">
+<div class="card">
+<p style="text-align:center;margin:0" class="muted" id="r-exam-title"></p>
+<div class="score-big"><span id="r-score"></span> / 100点</div>
+<p style="text-align:center">京大換算（×0.5）：<b id="r-kyoto"></b>点 ／ 目標 82〜88点・最低ライン 75点</p>
+<p style="text-align:center" id="r-ranked" class="muted"></p>
+<div id="r-sections"></div>
+<button class="sub" id="r-ranking" style="width:100%;margin-top:12px">ランキングを見る</button>
+<button class="primary" id="r-home" style="margin-top:10px">ホームに戻る</button>
+</div>
+<div id="r-review"></div>
+</section>
 
-  <!-- ranking -->
-  <section id="scr-ranking" class="hidden">
-    <div class="card">
-      <h3 style="margin-top:0">ランキング（本番モード）</h3>
-      <p class="muted" id="rk-own"></p>
-      <table class="rk"><thead><tr><th>順位</th><th>名前</th><th>点数</th><th>日付</th></tr></thead>
-      <tbody id="rk-body"></tbody></table>
-      <button class="primary" id="rk-home">ホームに戻る</button>
-    </div>
-  </section>
+<!-- ranking -->
+<section id="scr-ranking" class="hidden">
+<div class="card">
+<h3 style="margin-top:0">ランキング（本番モード）</h3>
+<div class="rk-tabs" id="rk-tabs"></div>
+<p class="muted" id="rk-own"></p>
+<table class="rk"><thead><tr><th>順位</th><th>名前</th><th>点数</th><th>日付</th></tr></thead>
+<tbody id="rk-body"></tbody></table>
+<button class="primary" id="rk-home">ホームに戻る</button>
+</div>
+</section>
 </main>
 
 <div class="bottombar hidden" id="exam-bar">
-  <button class="sub" id="prev-btn">前へ</button>
-  <button class="sub" id="next-btn">次へ</button>
-  <button class="danger" id="submit-btn">提出する</button>
+<button class="sub" id="prev-btn">前へ</button>
+<button class="sub" id="next-btn">次へ</button>
+<button class="danger" id="submit-btn">提出する</button>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 const CIRC = ["①","②","③","④"];
 let token = localStorage.getItem("geomock_token") || "";
-let EXAM = null, state = null, timerId = null;
+let EXAM_LIST = [], EXAM_ID = localStorage.getItem("geomock_exam") || "exam1";
+let EXAM = null, USER_STATE = null, state = null, timerId = null, RK_EXAM = EXAM_ID;
 
 async function api(path, body) {
-  const opt = body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {};
-  const r = await fetch(path, opt);
-  return r.json();
+const opt = body? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)}: {};
+const r = await fetch(path, opt);
+return r.json();
 }
 function show(id) {
-  ["scr-setup","scr-home","scr-exam","scr-result","scr-ranking"].forEach(s => $(s).classList.toggle("hidden", s !== id));
-  $("exam-bar").classList.toggle("hidden", id !== "scr-exam");
-  $("timer").classList.toggle("hidden", !(id === "scr-exam" && state && state.mode === "exam"));
-  window.scrollTo(0, 0);
+["scr-setup","scr-home","scr-exam","scr-result","scr-ranking"].forEach(s => $(s).classList.toggle("hidden", s!== id));
+$("exam-bar").classList.toggle("hidden", id!== "scr-exam");
+$("timer").classList.toggle("hidden",!(id === "scr-exam" && state && state.mode === "exam"));
+window.scrollTo(0, 0);
+}
+function examLabel(eid) {
+const i = EXAM_LIST.findIndex(e => e.id === eid);
+return "第" + (i >= 0? i + 1: 1) + "回";
+}
+async function loadExam(eid) {
+EXAM_ID = eid;
+localStorage.setItem("geomock_exam", eid);
+EXAM = await api("/api/questions?exam=" + eid);
 }
 
 async function boot() {
-  EXAM = await api("/api/questions");
-  if (!token) { show("scr-setup"); return; }
-  const st = await api("/api/state?token=" + token);
-  if (st.error) { localStorage.removeItem("geomock_token"); token=""; show("scr-setup"); return; }
-  $("home-nick").textContent = st.nickname;
-  $("home-best").textContent = st.best != null ? ("あなたのベストスコア：" + st.best + "点") : "";
-  if (st.attempt) {
-    $("resume-box").classList.remove("hidden");
-    $("resume-info").textContent = (st.attempt.mode === "exam" ? "本番モード" : "練習モード") +
-      "・回答済み " + Object.keys(st.attempt.answers).filter(k => !k.startsWith("_")).length + "問";
-    window._savedAttempt = st.attempt;
-  } else $("resume-box").classList.add("hidden");
-  show("scr-home");
+const ex = await api("/api/exams");
+EXAM_LIST = ex.exams || [];
+if (!EXAM_LIST.some(e => e.id === EXAM_ID)) EXAM_ID = EXAM_LIST.length? EXAM_LIST[0].id: "exam1";
+await loadExam(EXAM_ID);
+if (!token) { show("scr-setup"); return;}
+const st = await api("/api/state?token=" + token);
+if (st.error) { localStorage.removeItem("geomock_token"); token=""; show("scr-setup"); return;}
+USER_STATE = st;
+renderHome();
+show("scr-home");
+}
+
+function renderHome() {
+$("home-nick").textContent = USER_STATE.nickname;
+const picker = $("exam-picker"); picker.innerHTML = "";
+EXAM_LIST.forEach(e => {
+const b = document.createElement("button");
+b.textContent = examLabel(e.id);
+if (e.id === EXAM_ID) b.className = "cur";
+b.onclick = async () => { await loadExam(e.id); renderHome();};
+picker.appendChild(b);
+});
+const best = (USER_STATE.bests || {})[EXAM_ID];
+$("home-best").textContent = best!= null? (examLabel(EXAM_ID) + "のあなたのベストスコア：" + best + "点"): "";
+const att = (USER_STATE.attempts || {})[EXAM_ID];
+if (att) {
+$("resume-box").classList.remove("hidden");
+$("resume-info").textContent = examLabel(EXAM_ID) + "・" + (att.mode === "exam"? "本番モード": "練習モード") +
+"・回答済み " + Object.keys(att.answers).filter(k =>!k.startsWith("_")).length + "問";
+window._savedAttempt = att;
+} else $("resume-box").classList.add("hidden");
 }
 
 $("nick-btn").onclick = async () => {
-  const nick = $("nick-input").value.trim();
-  if (!nick) { alert("ニックネームを入力してください"); return; }
-  const r = await api("/api/register", {nickname: nick});
-  if (r.token) { token = r.token; localStorage.setItem("geomock_token", token); boot(); }
+const nick = $("nick-input").value.trim();
+if (!nick) { alert("ニックネームを入力してください"); return;}
+const r = await api("/api/register", {nickname: nick});
+if (r.token) { token = r.token; localStorage.setItem("geomock_token", token); boot();}
 };
 $("rename-btn").onclick = async () => {
-  const nick = prompt("新しいニックネーム", $("home-nick").textContent);
-  if (!nick || !nick.trim()) return;
-  const r = await api("/api/nickname", {token, nickname: nick.trim()});
-  if (r.nickname) $("home-nick").textContent = r.nickname;
+const nick = prompt("新しいニックネーム", $("home-nick").textContent);
+if (!nick ||!nick.trim()) return;
+const r = await api("/api/nickname", {token, nickname: nick.trim()});
+if (r.nickname) { $("home-nick").textContent = r.nickname; if (USER_STATE) USER_STATE.nickname = r.nickname;}
 };
 
 function startExam(mode, saved) {
-  state = { mode, answers: {}, current: 0, elapsed: 0, startedAt: Date.now(), checked: {} };
-  if (saved) {
-    state.answers = saved.answers || {};
-    state.current = saved.current_q || 0;
-    const started = state.answers._started || (Date.now() - (saved.elapsed || 0) * 1000);
-    state.startedAt = started;
-    state.elapsed = Math.max(saved.elapsed || 0, Math.floor((Date.now() - started) / 1000));
-    if (mode === "exam" && state.elapsed >= EXAM.time_limit_sec) { submit(); return; }
-  } else {
-    state.answers._started = state.startedAt;
-  }
-  show("scr-exam");
-  renderQ();
-  clearInterval(timerId);
-  timerId = setInterval(tick, 1000);
-  tick();
+state = { mode, exam: EXAM_ID, answers: {}, current: 0, elapsed: 0, startedAt: Date.now(), checked: {}};
+if (saved) {
+state.answers = saved.answers || {};
+state.current = saved.current_q || 0;
+const started = state.answers._started || (Date.now() - (saved.elapsed || 0) * 1000);
+state.startedAt = started;
+state.elapsed = Math.max(saved.elapsed || 0, Math.floor((Date.now() - started) / 1000));
+if (mode === "exam" && state.elapsed >= EXAM.time_limit_sec) { submit(); return;}
+} else {
+state.answers._started = state.startedAt;
+}
+show("scr-exam");
+renderQ();
+clearInterval(timerId);
+timerId = setInterval(tick, 1000);
+tick();
 }
 function tick() {
-  if (!state) return;
-  state.elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
-  if (state.mode === "exam") {
-    const left = Math.max(0, EXAM.time_limit_sec - state.elapsed);
-    $("timer").textContent = String(Math.floor(left/60)).padStart(2,"0") + ":" + String(left%60).padStart(2,"0");
-    $("timer").classList.toggle("warn", left <= 300);
-    if (left <= 0) { submit(); return; }
-  } else $("timer").textContent = "";
-  if (state.elapsed % 15 === 0) save();
+if (!state) return;
+state.elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+if (state.mode === "exam") {
+const left = Math.max(0, EXAM.time_limit_sec - state.elapsed);
+$("timer").textContent = String(Math.floor(left/60)).padStart(2,"0") + ":" + String(left%60).padStart(2,"0");
+$("timer").classList.toggle("warn", left <= 300);
+if (left <= 0) { submit(); return;}
+} else $("timer").textContent = "";
+if (state.elapsed % 15 === 0) save();
 }
 async function save() {
-  if (!state) return;
-  state.answers._started = state.startedAt;
-  await api("/api/save", {token, mode: state.mode, answers: state.answers,
-                          current_q: state.current, elapsed: state.elapsed});
+if (!state) return;
+state.answers._started = state.startedAt;
+await api("/api/save", {token, exam: state.exam, mode: state.mode, answers: state.answers,
+current_q: state.current, elapsed: state.elapsed});
 }
 
 function renderQ() {
-  const q = EXAM.questions[state.current];
-  const sec = EXAM.sections.find(s => s.no === q.section);
-  $("q-meta").textContent = sec.title + "　問" + q.id + "（" + q.points + "点）　" +
-    Object.keys(state.answers).filter(k => !k.startsWith("_")).length + " / 30 回答済み";
-  $("q-material").innerHTML = q.material || "";
-  $("q-text").textContent = q.question;
-  const box = $("q-choices"); box.innerHTML = "";
-  q.choices.forEach((c, i) => {
-    const b = document.createElement("button");
-    b.className = "choice"; b.textContent = CIRC[i] + " " + c;
-    if (state.answers[q.id] === i) b.classList.add("sel");
-    if (state.checked[q.id] !== undefined) {
-      b.disabled = true;
-      if (i === state.checked[q.id].answer) b.classList.add("right");
-      else if (state.answers[q.id] === i) b.classList.add("wrong");
-    }
-    b.onclick = () => choose(i);
-    box.appendChild(b);
-  });
-  const ex = $("q-expl");
-  if (state.checked[q.id]) {
-    const ck = state.checked[q.id];
-    ex.className = "expl";
-    ex.innerHTML = (ck.correct ? '<span class="ok">正解！</span>' : '<span class="ng">不正解</span>') +
-      "<br>" + ck.explanation + (ck.trap ? '<br><span class="trap">【引っかけ】' + ck.trap + "</span>" : "");
-  } else { ex.className = "hidden"; ex.innerHTML = ""; }
-  const nav = $("secnav"); nav.innerHTML = "";
-  EXAM.sections.forEach(s => {
-    const b = document.createElement("button");
-    b.textContent = "第" + s.no + "問";
-    if (s.no === q.section) b.className = "cur";
-    b.onclick = () => { const idx = EXAM.questions.findIndex(x => x.section === s.no);
-                        state.current = idx; renderQ(); };
-    nav.appendChild(b);
-  });
-  const qn = $("qnum"); qn.innerHTML = "";
-  EXAM.questions.forEach((x, i) => {
-    const b = document.createElement("button");
-    b.textContent = x.id;
-    if (state.answers[x.id] !== undefined) b.className = "ans";
-    if (i === state.current) b.classList.add("cur");
-    b.onclick = () => { state.current = i; renderQ(); save(); };
-    qn.appendChild(b);
-  });
+const q = EXAM.questions[state.current];
+const sec = EXAM.sections.find(s => s.no === q.section);
+$("q-meta").textContent = examLabel(EXAM_ID) + "　" + sec.title + "　問" + q.id + "（" + q.points + "点）　" +
+Object.keys(state.answers).filter(k =>!k.startsWith("_")).length + " / 30 回答済み";
+$("q-material").innerHTML = q.material || "";
+$("q-text").textContent = q.question;
+const box = $("q-choices"); box.innerHTML = "";
+q.choices.forEach((c, i) => {
+const b = document.createElement("button");
+b.className = "choice"; b.textContent = CIRC[i] + " " + c;
+if (state.answers[q.id] === i) b.classList.add("sel");
+if (state.checked[q.id]!== undefined) {
+b.disabled = true;
+if (i === state.checked[q.id].answer) b.classList.add("right");
+else if (state.answers[q.id] === i) b.classList.add("wrong");
+}
+b.onclick = () => choose(i);
+box.appendChild(b);
+});
+const ex = $("q-expl");
+if (state.checked[q.id]) {
+const ck = state.checked[q.id];
+ex.className = "expl";
+ex.innerHTML = (ck.correct? '<span class="ok">正解！</span>': '<span class="ng">不正解</span>') +
+"<br>" + ck.explanation + (ck.trap? '<br><span class="trap">' + ck.trap + "</span>": "");
+} else { ex.className = "hidden"; ex.innerHTML = "";}
+const nav = $("secnav"); nav.innerHTML = "";
+EXAM.sections.forEach(s => {
+const b = document.createElement("button");
+b.textContent = "第" + s.no + "問";
+if (s.no === q.section) b.className = "cur";
+b.onclick = () => { const idx = EXAM.questions.findIndex(x => x.section === s.no);
+state.current = idx; renderQ();};
+nav.appendChild(b);
+});
+const qn = $("qnum"); qn.innerHTML = "";
+EXAM.questions.forEach((x, i) => {
+const b = document.createElement("button");
+b.textContent = x.id;
+if (state.answers[x.id]!== undefined) b.className = "ans";
+if (i === state.current) b.classList.add("cur");
+b.onclick = () => { state.current = i; renderQ(); save();};
+qn.appendChild(b);
+});
 }
 async function choose(i) {
-  const q = EXAM.questions[state.current];
-  if (state.mode === "practice") {
-    if (state.checked[q.id]) return;
-    state.answers[q.id] = i;
-    const ck = await api("/api/check", {qid: q.id, choice: i});
-    state.checked[q.id] = ck;
-  } else state.answers[q.id] = i;
-  renderQ(); save();
+const q = EXAM.questions[state.current];
+if (state.mode === "practice") {
+if (state.checked[q.id]) return;
+state.answers[q.id] = i;
+const ck = await api("/api/check", {exam: state.exam, qid: q.id, choice: i});
+state.checked[q.id] = ck;
+} else state.answers[q.id] = i;
+renderQ(); save();
 }
-$("prev-btn").onclick = () => { if (state.current > 0) { state.current--; renderQ(); save(); } };
-$("next-btn").onclick = () => { if (state.current < 29) { state.current++; renderQ(); save(); } };
-$("submit-btn").onclick = () => { if (confirm("提出しますか？")) submit(); };
+$("prev-btn").onclick = () => { if (state.current > 0) { state.current--; renderQ(); save();}};
+$("next-btn").onclick = () => { if (state.current < 29) { state.current++; renderQ(); save();}};
+$("submit-btn").onclick = () => { if (confirm("提出しますか？")) submit();};
 
 async function submit() {
-  clearInterval(timerId);
-  const answers = {...state.answers}; delete answers._started;
-  const r = await api("/api/submit", {token, mode: state.mode, answers});
-  state = null;
-  $("r-score").textContent = r.score;
-  $("r-kyoto").textContent = r.kyoto_converted;
-  $("r-ranked").textContent = r.ranked ? "本番モードの結果はランキングに登録されました。" : "練習モードのためランキングには登録されません。";
-  const secBox = $("r-sections"); secBox.innerHTML = "";
-  EXAM.sections.forEach(s => {
-    const got = r.per_section[s.no] || 0;
-    secBox.innerHTML += "<p style='margin:10px 0 4px'>" + s.title + "：" + got + " / " + s.points + "点</p>" +
-      "<div class='bar'><div style='width:" + (got / s.points * 100) + "%'></div></div>";
-  });
-  const rev = $("r-review"); rev.innerHTML = "<h3 style='margin:16px 4px 8px'>全問レビュー</h3>";
-  r.detail.forEach(d => {
-    const q = EXAM.questions.find(x => x.id === d.id);
-    const card = document.createElement("div"); card.className = "card";
-    card.innerHTML = "<div class='muted'>問" + d.id + "（" + d.points + "点） " +
-      (d.correct ? "<span class='ok'>正解</span>" : "<span class='ng'>不正解</span>") + "</div>" +
-      (q.material ? "<div class='material'>" + q.material + "</div>" : "") +
-      "<p style='white-space:pre-wrap'>" + q.question + "</p>" +
-      q.choices.map((c, i) => "<p style='margin:4px 0;" +
-        (i === d.answer ? "font-weight:700;color:#2e7d32" : (i === d.chosen ? "color:#b3261e" : "")) + "'>" +
-        CIRC[i] + " " + c + (i === d.chosen ? "（あなたの回答）" : "") + "</p>").join("") +
-      "<div class='expl'>" + d.explanation +
-      (d.trap ? "<br><span class='trap'>【引っかけ】" + d.trap + "</span>" : "") + "</div>";
-    rev.appendChild(card);
-  });
-  show("scr-result");
+clearInterval(timerId);
+const examUsed = EXAM, examIdUsed = state.exam;
+const answers = {...state.answers}; delete answers._started;
+const r = await api("/api/submit", {token, exam: examIdUsed, mode: state.mode, answers});
+state = null;
+$("r-exam-title").textContent = examUsed.title + "（" + examLabel(examIdUsed) + "）の結果";
+$("r-score").textContent = r.score;
+$("r-kyoto").textContent = r.kyoto_converted;
+$("r-ranked").textContent = r.ranked? "本番モードの結果はランキング（" + examLabel(examIdUsed) + "）に登録されました。": "練習モードのためランキングには登録されません。";
+const secBox = $("r-sections"); secBox.innerHTML = "";
+examUsed.sections.forEach(s => {
+const got = r.per_section[s.no] || 0;
+secBox.innerHTML += "<p style='margin:10px 0 4px'>" + s.title + "：" + got + " / " + s.points + "点</p>" +
+"<div class='bar'><div style='width:" + (got / s.points * 100) + "%'></div></div>";
+});
+const rev = $("r-review"); rev.innerHTML = "<h3 style='margin:16px 4px 8px'>全問レビュー</h3>";
+r.detail.forEach(d => {
+const q = examUsed.questions.find(x => x.id === d.id);
+const card = document.createElement("div"); card.className = "card";
+card.innerHTML = "<div class='muted'>問" + d.id + "（" + d.points + "点） " +
+(d.correct? "<span class='ok'>正解</span>": "<span class='ng'>不正解</span>") + "</div>" +
+(q.material? "<div class='material'>" + q.material + "</div>": "") +
+"<p style='white-space:pre-wrap'>" + q.question + "</p>" +
+q.choices.map((c, i) => "<p style='margin:4px 0;" +
+(i === d.answer? "font-weight:700;color:#2e7d32": (i === d.chosen? "color:#b3261e": "")) + "'>" +
+CIRC[i] + " " + c + (i === d.chosen? "（あなたの回答）": "") + "</p>").join("") +
+"<div class='expl'>" + d.explanation +
+(d.trap? "<br><span class='trap'>" + d.trap + "</span>": "") + "</div>";
+rev.appendChild(card);
+});
+RK_EXAM = examIdUsed;
+show("scr-result");
 }
 
-async function showRanking() {
-  const r = await api("/api/ranking?token=" + token);
-  $("rk-own").textContent = r.own_best ?
-    ("あなたのベスト：" + r.own_best.score + "点（" + r.own_best.date.slice(0, 10) + "）") : "まだ本番モードの記録がありません。";
-  const tb = $("rk-body"); tb.innerHTML = "";
-  r.ranking.forEach((row, i) => {
-    const d = new Date(row.date);
-    tb.innerHTML += "<tr><td>" + (i + 1) + "</td><td>" + row.nickname.replace(/</g, "&lt;") +
-      "</td><td><b>" + row.score + "</b></td><td>" + d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate() + "</td></tr>";
-  });
-  if (!r.ranking.length) tb.innerHTML = "<tr><td colspan='4'>まだ記録がありません</td></tr>";
-  show("scr-ranking");
+async function showRanking(eid) {
+RK_EXAM = eid || RK_EXAM || EXAM_ID;
+const tabs = $("rk-tabs"); tabs.innerHTML = "";
+EXAM_LIST.forEach(e => {
+const b = document.createElement("button");
+b.textContent = examLabel(e.id);
+if (e.id === RK_EXAM) b.className = "cur";
+b.onclick = () => showRanking(e.id);
+tabs.appendChild(b);
+});
+const r = await api("/api/ranking?exam=" + RK_EXAM + "&token=" + token);
+$("rk-own").textContent = r.own_best?
+(examLabel(RK_EXAM) + "のあなたのベスト：" + r.own_best.score + "点（" + r.own_best.date.slice(0, 10) + "）"):
+examLabel(RK_EXAM) + "の本番モードの記録はまだありません。";
+const tb = $("rk-body"); tb.innerHTML = "";
+r.ranking.forEach((row, i) => {
+const d = new Date(row.date);
+tb.innerHTML += "<tr><td>" + (i + 1) + "</td><td>" + row.nickname.replace(/</g, "&lt;") +
+"</td><td><b>" + row.score + "</b></td><td>" + d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate() + "</td></tr>";
+});
+if (!r.ranking.length) tb.innerHTML = "<tr><td colspan='4'>まだ記録がありません</td></tr>";
+show("scr-ranking");
 }
-$("show-ranking").onclick = showRanking;
-$("r-ranking").onclick = showRanking;
+$("show-ranking").onclick = () => showRanking(EXAM_ID);
+$("r-ranking").onclick = () => showRanking(RK_EXAM);
 $("rk-home").onclick = boot;
 $("r-home").onclick = boot;
 $("start-exam").onclick = () => startExam("exam", null);
 $("start-practice").onclick = () => startExam("practice", null);
 $("resume-btn").onclick = () => startExam(window._savedAttempt.mode, window._savedAttempt);
 $("discard-btn").onclick = async () => {
-  await api("/api/submit", {token, mode: "practice", answers: {}});
-  boot();
+await api("/api/submit", {token, exam: EXAM_ID, mode: "practice", answers: {}});
+boot();
 };
 boot();
 </script>
