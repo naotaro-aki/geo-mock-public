@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """共テ地理 模試（公開版）- stdlib-only server (http.server + sqlite3).
 第1回・第2回の2回分に対応。進捗・ランキングは試験ごとに分けて保存する。"""
-import json, os, sqlite3, secrets, datetime
+import json, os, sqlite3, secrets, datetime, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -50,18 +50,54 @@ def init_db():
                      " token TEXT NOT NULL, exam_id TEXT NOT NULL, mode TEXT NOT NULL,"
                      " answers TEXT NOT NULL, current_q INTEGER NOT NULL DEFAULT 0,"
                      " elapsed INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,"
+                     " paused INTEGER NOT NULL DEFAULT 0,"
+                     " accumulated INTEGER, resumed_at REAL,"
                      " PRIMARY KEY(token, exam_id))")
     elif "exam_id" not in acols:
         conn.execute("CREATE TABLE attempts_new("
                      " token TEXT NOT NULL, exam_id TEXT NOT NULL, mode TEXT NOT NULL,"
                      " answers TEXT NOT NULL, current_q INTEGER NOT NULL DEFAULT 0,"
                      " elapsed INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,"
+                     " paused INTEGER NOT NULL DEFAULT 0,"
+                     " accumulated INTEGER, resumed_at REAL,"
                      " PRIMARY KEY(token, exam_id))")
         conn.execute("INSERT INTO attempts_new(token, exam_id, mode, answers, current_q, elapsed, updated_at)"
                      " SELECT token, 'exam1', mode, answers, current_q, elapsed, updated_at FROM attempts")
         conn.execute("DROP TABLE attempts")
         conn.execute("ALTER TABLE attempts_new RENAME TO attempts")
+    # 一時中断対応: paused / accumulated / resumed_at 列がなければ追加する
+    acols = [r["name"] for r in conn.execute("PRAGMA table_info(attempts)")]
+    for col, ddl in (("paused", "ALTER TABLE attempts ADD COLUMN paused INTEGER NOT NULL DEFAULT 0"),
+                     ("accumulated", "ALTER TABLE attempts ADD COLUMN accumulated INTEGER"),
+                     ("resumed_at", "ALTER TABLE attempts ADD COLUMN resumed_at REAL")):
+        if col not in acols:
+            conn.execute(ddl)
+    # 既存行の初期化: accumulated が NULL の行は、旧形式の経過時間を引き継ぐ。
+    # answers 内に旧形式の開始時刻 _started（クライアントepochミリ秒）があれば
+    # それを resumed_at とし、従来どおり閉じている間も経過したことにする。
+    for row in conn.execute("SELECT token, exam_id, answers, elapsed FROM attempts"
+                            " WHERE accumulated IS NULL").fetchall():
+        started = None
+        try:
+            started = json.loads(row["answers"]).get("_started")
+        except Exception:
+            started = None
+        if started:
+            conn.execute("UPDATE attempts SET accumulated=0, resumed_at=?"
+                         " WHERE token=? AND exam_id=?",
+                         (started / 1000.0, row["token"], row["exam_id"]))
+        else:
+            conn.execute("UPDATE attempts SET accumulated=?, resumed_at=?"
+                         " WHERE token=? AND exam_id=?",
+                         (row["elapsed"], time.time(), row["token"], row["exam_id"]))
     conn.commit(); conn.close()
+
+def effective_elapsed(att):
+    """実行中のみ積算した実効経過秒。中断中は accumulated で止まる。"""
+    acc = att["accumulated"] if att["accumulated"] is not None else att["elapsed"]
+    if att["paused"] or att["resumed_at"] is None:
+        return int(acc)
+    return int(acc + max(0.0, time.time() - att["resumed_at"]))
 
 def now_iso():
     return datetime.datetime.now(datetime.timezone.utc).astimezone().isoformat(timespec="seconds")
@@ -137,9 +173,14 @@ class Handler(BaseHTTPRequestHandler):
             for eid in EXAM_IDS:
                 att = conn.execute("SELECT * FROM attempts WHERE token=? AND exam_id=?",
                                    (token, eid)).fetchone()
-                attempts[eid] = ({"mode": att["mode"], "answers": json.loads(att["answers"]),
-                                  "current_q": att["current_q"], "elapsed": att["elapsed"]}
-                                 if att else None)
+                if att:
+                    eff = effective_elapsed(att)
+                    attempts[eid] = {"mode": att["mode"], "answers": json.loads(att["answers"]),
+                                     "current_q": att["current_q"], "elapsed": eff,
+                                     "status": "paused" if att["paused"] else "running",
+                                     "remaining": max(0, EXAMS[eid]["time_limit_sec"] - eff)}
+                else:
+                    attempts[eid] = None
                 bests[eid] = conn.execute(
                     "SELECT MAX(score) AS b FROM scores WHERE token=? AND exam_id=?",
                     (token, eid)).fetchone()["b"]
@@ -198,15 +239,67 @@ class Handler(BaseHTTPRequestHandler):
         if not eid: self._send(404, {"error": "no exam"}); return
         if self.path == "/api/save":
             conn = db()
-            conn.execute(
-                "INSERT INTO attempts(token, exam_id, mode, answers, current_q, elapsed, updated_at)"
-                " VALUES(?,?,?,?,?,?,?) ON CONFLICT(token, exam_id) DO UPDATE SET mode=excluded.mode,"
-                " answers=excluded.answers, current_q=excluded.current_q,"
-                " elapsed=excluded.elapsed, updated_at=excluded.updated_at",
-                (token, eid, data.get("mode", "exam"), json.dumps(data.get("answers", {})),
-                 int(data.get("current_q", 0)), int(data.get("elapsed", 0)), now_iso()))
+            att = conn.execute("SELECT * FROM attempts WHERE token=? AND exam_id=?",
+                               (token, eid)).fetchone()
+            answers_json = json.dumps(data.get("answers", {}))
+            cur_q = int(data.get("current_q", 0))
+            mode = data.get("mode", "exam")
+            client_elapsed = int(data.get("elapsed", 0))
+            if att is None:
+                # 新規 attempt: クライアント申告の経過秒を累積値として引き継ぎ、ここからサーバー側で計時する
+                conn.execute(
+                    "INSERT INTO attempts(token, exam_id, mode, answers, current_q, elapsed,"
+                    " updated_at, paused, accumulated, resumed_at) VALUES(?,?,?,?,?,?,?,0,?,?)",
+                    (token, eid, mode, answers_json, cur_q, client_elapsed,
+                     now_iso(), client_elapsed, time.time()))
+            elif att["paused"]:
+                # 中断中はタイマー関係の列に触れない（経過時間は accumulated で固定）
+                conn.execute(
+                    "UPDATE attempts SET mode=?, answers=?, current_q=?, updated_at=?"
+                    " WHERE token=? AND exam_id=?",
+                    (mode, answers_json, cur_q, now_iso(), token, eid))
+            else:
+                # 実行中: クライアントの経過秒で再同期し、現在時刻から計時を続ける
+                conn.execute(
+                    "UPDATE attempts SET mode=?, answers=?, current_q=?, elapsed=?,"
+                    " accumulated=?, resumed_at=?, updated_at=? WHERE token=? AND exam_id=?",
+                    (mode, answers_json, cur_q, client_elapsed, client_elapsed,
+                     time.time(), now_iso(), token, eid))
             conn.commit(); conn.close()
             self._send(200, {"ok": True}); return
+        if self.path in ("/api/pause", "/api/resume"):
+            conn = db()
+            att = conn.execute("SELECT * FROM attempts WHERE token=? AND exam_id=?",
+                               (token, eid)).fetchone()
+            if att is None or att["mode"] != "exam":
+                conn.close()
+                self._send(400, {"error": "no exam-mode attempt"}); return
+            limit = EXAMS[eid]["time_limit_sec"]
+            if self.path == "/api/pause":
+                if not att["paused"]:
+                    eff = effective_elapsed(att)
+                    conn.execute(
+                        "UPDATE attempts SET paused=1, accumulated=?, elapsed=?,"
+                        " resumed_at=NULL, updated_at=? WHERE token=? AND exam_id=?",
+                        (eff, eff, now_iso(), token, eid))
+                    conn.commit()
+                    att = conn.execute("SELECT * FROM attempts WHERE token=? AND exam_id=?",
+                                       (token, eid)).fetchone()
+            else:  # resume
+                if att["paused"]:
+                    conn.execute(
+                        "UPDATE attempts SET paused=0, resumed_at=?, updated_at=?"
+                        " WHERE token=? AND exam_id=?",
+                        (time.time(), now_iso(), token, eid))
+                    conn.commit()
+                    att = conn.execute("SELECT * FROM attempts WHERE token=? AND exam_id=?",
+                                       (token, eid)).fetchone()
+            eff = effective_elapsed(att)
+            conn.close()
+            self._send(200, {"ok": True, "exam_id": eid,
+                             "status": "paused" if att["paused"] else "running",
+                             "elapsed": eff, "remaining": max(0, limit - eff)})
+            return
         if self.path == "/api/submit":
             mode = data.get("mode", "exam")
             total, per_section, detail = grade(eid, data.get("answers", {}))

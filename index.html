@@ -89,7 +89,7 @@ padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-inde
 <h3 style="margin-top:0">モードを選ぶ</h3>
 <button class="primary" id="start-exam">本番モード（60分・ランキング対象）</button>
 <button class="sub" id="start-practice" style="width:100%;margin-top:10px">練習モード（その場で解説・ランキング対象外）</button>
-<p class="muted">本番モードは回答が自動保存され、途中で閉じても続きから再開できます。ただし制限時間は閉じている間も進みます。解きかけの記録は回ごとに別々に保存されます。</p>
+<p class="muted">本番モードは回答が自動保存され、途中で閉じても続きから再開できます。本番モードでは「一時中断」が使えます。中断中はタイマーが止まり、閉じている間も進みません（中断せずに閉じると制限時間は進み続けます）。解きかけの記録は回ごとに別々に保存されます。</p>
 </div>
 <div class="card">
 <button class="sub" id="show-ranking" style="width:100%">ランキングを見る</button>
@@ -98,6 +98,7 @@ padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-inde
 
 <!-- exam -->
 <section id="scr-exam" class="hidden">
+<div style="text-align:right;margin-bottom:8px"><button class="sub hidden" id="pause-btn" style="padding:8px 14px;font-size:15px">一時中断</button></div>
 <div class="secnav" id="secnav"></div>
 <div class="card">
 <div class="muted" id="q-meta"></div>
@@ -107,6 +108,15 @@ padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-inde
 <div id="q-expl" class="hidden"></div>
 </div>
 <div class="qnum" id="qnum"></div>
+</section>
+
+<!-- pause -->
+<section id="scr-pause" class="card hidden">
+<h2 style="margin-top:0">一時中断中</h2>
+<p>タイマーは止まっています。問題は表示されません。<br>このままページを閉じても、経過時間は増えません。</p>
+<p>経過時間：<b id="pause-elapsed">--:--</b>　／　残り時間：<b id="pause-remaining">--:--</b></p>
+<button class="primary" id="resume-run-btn">再開する</button>
+<button class="sub" id="pause-home-btn" style="width:100%;margin-top:8px">ホームに戻る（中断のまま）</button>
 </section>
 
 <!-- result -->
@@ -154,8 +164,12 @@ const opt = body? {method:"POST", headers:{"Content-Type":"application/json"}, b
 const r = await fetch(path, opt);
 return r.json();
 }
+function fmtTime(sec) {
+sec = Math.max(0, Math.floor(sec));
+return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+}
 function show(id) {
-["scr-setup","scr-home","scr-exam","scr-result","scr-ranking"].forEach(s => $(s).classList.toggle("hidden", s!== id));
+["scr-setup","scr-home","scr-exam","scr-pause","scr-result","scr-ranking"].forEach(s => $(s).classList.toggle("hidden", s!== id));
 $("exam-bar").classList.toggle("hidden", id!== "scr-exam");
 $("timer").classList.toggle("hidden",!(id === "scr-exam" && state && state.mode === "exam"));
 window.scrollTo(0, 0);
@@ -199,7 +213,8 @@ const att = (USER_STATE.attempts || {})[EXAM_ID];
 if (att) {
 $("resume-box").classList.remove("hidden");
 $("resume-info").textContent = examLabel(EXAM_ID) + "・" + (att.mode === "exam"? "本番モード": "練習モード") +
-"・回答済み " + Object.keys(att.answers).filter(k =>!k.startsWith("_")).length + "問";
+"・回答済み " + Object.keys(att.answers).filter(k =>!k.startsWith("_")).length + "問" +
+(att.status === "paused"? "・一時中断中（タイマー停止中）": "");
 window._savedAttempt = att;
 } else $("resume-box").classList.add("hidden");
 }
@@ -217,30 +232,35 @@ const r = await api("/api/nickname", {token, nickname: nick.trim()});
 if (r.nickname) { $("home-nick").textContent = r.nickname; if (USER_STATE) USER_STATE.nickname = r.nickname;}
 };
 
+function curElapsed() {
+if (!state) return 0;
+if (state.paused) return state.elapsedBase;
+return state.elapsedBase + Math.floor((Date.now() - state.segmentStart) / 1000);
+}
 function startExam(mode, saved) {
-state = { mode, exam: EXAM_ID, answers: {}, current: 0, elapsed: 0, startedAt: Date.now(), checked: {}};
+state = { mode, exam: EXAM_ID, answers: {}, current: 0, elapsed: 0,
+elapsedBase: 0, segmentStart: Date.now(), paused: false, checked: {}};
 if (saved) {
 state.answers = saved.answers || {};
 state.current = saved.current_q || 0;
-const started = state.answers._started || (Date.now() - (saved.elapsed || 0) * 1000);
-state.startedAt = started;
-state.elapsed = Math.max(saved.elapsed || 0, Math.floor((Date.now() - started) / 1000));
-if (mode === "exam" && state.elapsed >= EXAM.time_limit_sec) { submit(); return;}
-} else {
-state.answers._started = state.startedAt;
+state.elapsedBase = saved.elapsed || 0;
+state.elapsed = state.elapsedBase;
+state.paused = (mode === "exam" && saved.status === "paused");
+if (mode === "exam" &&!state.paused && state.elapsed >= EXAM.time_limit_sec) { submit(); return;}
 }
+clearInterval(timerId);
+if (state.paused) { showPause(); return;}
 show("scr-exam");
 renderQ();
-clearInterval(timerId);
 timerId = setInterval(tick, 1000);
 tick();
 }
 function tick() {
-if (!state) return;
-state.elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+if (!state || state.paused) return;
+state.elapsed = curElapsed();
 if (state.mode === "exam") {
 const left = Math.max(0, EXAM.time_limit_sec - state.elapsed);
-$("timer").textContent = String(Math.floor(left/60)).padStart(2,"0") + ":" + String(left%60).padStart(2,"0");
+$("timer").textContent = fmtTime(left);
 $("timer").classList.toggle("warn", left <= 300);
 if (left <= 0) { submit(); return;}
 } else $("timer").textContent = "";
@@ -248,12 +268,43 @@ if (state.elapsed % 15 === 0) save();
 }
 async function save() {
 if (!state) return;
-state.answers._started = state.startedAt;
 await api("/api/save", {token, exam: state.exam, mode: state.mode, answers: state.answers,
-current_q: state.current, elapsed: state.elapsed});
+current_q: state.current, elapsed: curElapsed()});
 }
+function showPause() {
+clearInterval(timerId);
+$("pause-elapsed").textContent = fmtTime(state.elapsedBase);
+$("pause-remaining").textContent = fmtTime(EXAM.time_limit_sec - state.elapsedBase);
+show("scr-pause");
+}
+$("pause-btn").onclick = async () => {
+if (!state || state.mode!== "exam" || state.paused) return;
+await save();
+const r = await api("/api/pause", {token, exam: state.exam});
+if (r.error) { alert("一時中断できませんでした"); return;}
+state.paused = true;
+state.elapsedBase = r.elapsed;
+state.elapsed = r.elapsed;
+showPause();
+};
+$("resume-run-btn").onclick = async () => {
+if (!state) return;
+const r = await api("/api/resume", {token, exam: state.exam});
+if (r.error) { alert("再開できませんでした"); return;}
+state.paused = false;
+state.elapsedBase = r.elapsed;
+state.elapsed = r.elapsed;
+state.segmentStart = Date.now();
+show("scr-exam");
+renderQ();
+clearInterval(timerId);
+timerId = setInterval(tick, 1000);
+tick();
+};
+$("pause-home-btn").onclick = () => { clearInterval(timerId); state = null; boot();};
 
 function renderQ() {
+$("pause-btn").classList.toggle("hidden", !(state && state.mode === "exam" &&!state.paused));
 const q = EXAM.questions[state.current];
 const sec = EXAM.sections.find(s => s.no === q.section);
 $("q-meta").textContent = examLabel(EXAM_ID) + "　" + sec.title + "　問" + q.id + "（" + q.points + "点）　" +
