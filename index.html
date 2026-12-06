@@ -21,7 +21,7 @@ button { font-size:17px; border:none; border-radius:10px; padding:13px 18px; cur
 .primary { background:#205c40; color:#fff; width:100%; font-weight:700;}
 .sub { background:#e4eae7; color:#1c2430;}
 .danger { background:#b3261e; color:#fff;}
-input[type=text] { width:100%; font-size:18px; padding:12px; border:2px solid #c4cfc9;
+input[type=text], input[type=password] { width:100%; font-size:18px; padding:12px; border:2px solid #c4cfc9;
 border-radius:10px; margin:8px 0 14px;}
 .choice { display:block; width:100%; text-align:left; background:#f0f3f1; margin:8px 0;
 padding:14px; border-radius:10px; border:2px solid transparent; white-space:pre-wrap;}
@@ -69,6 +69,13 @@ padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-inde
 <p>ランキングにはこの名前で載ります。あとから変更できます。</p>
 <input type="text" id="nick-input" maxlength="20" placeholder="ニックネーム">
 <button class="primary" id="nick-btn">はじめる</button>
+<hr style="border:none;border-top:1px solid #d5dcd8;margin:18px 0 14px">
+<h3 style="margin:0 0 4px">アカウントをお持ちの方</h3>
+<p class="muted" style="margin:0">別の端末で作ったアカウントでログインすると、解きかけやベストスコアをそのまま使えます。</p>
+<input type="text" id="login-nick" maxlength="20" placeholder="ニックネーム">
+<input type="password" id="login-pass" placeholder="パスワード">
+<button class="sub" id="login-btn" style="width:100%">ログイン</button>
+<p class="ng" id="login-err"></p>
 </section>
 
 <!-- home -->
@@ -89,7 +96,28 @@ padding:10px 14px; display:flex; gap:10px; justify-content:space-between; z-inde
 <h3 style="margin-top:0">モードを選ぶ</h3>
 <button class="primary" id="start-exam">本番モード（60分・ランキング対象）</button>
 <button class="sub" id="start-practice" style="width:100%;margin-top:10px">練習モード（その場で解説・ランキング対象外）</button>
-<p class="muted">本番モードは回答が自動保存され、途中で閉じても続きから再開できます。本番モードでは「一時中断」が使えます。中断中はタイマーが止まり、閉じている間も進みません（中断せずに閉じると制限時間は進み続けます）。解きかけの記録は回ごとに別々に保存されます。</p>
+<p class="muted">本番モードは回答が自動保存され、途中で閉じても続きから再開できます。本番モードでは「一時中断」が使えます。中断中はタイマーが止まり、閉じている間も進みません。ページを閉じたり、別のタブ・アプリに切り替えたりすると自動で一時中断され、タイマーは止まります。解きかけの記録は回ごとに別々に保存されます。</p>
+</div>
+<div class="card" id="account-card">
+<div id="account-loggedin" class="hidden">
+<p style="margin:0">ログイン中：<b id="account-name"></b></p>
+<p class="muted">別の端末でも同じアカウントでログインすれば、解きかけやベストスコアがそのまま使えます。</p>
+<button class="sub" id="logout-btn" style="width:100%">ログアウト</button>
+</div>
+<div id="account-guest">
+<h3 style="margin-top:0">アカウント</h3>
+<p class="muted">ニックネームとパスワードでアカウントを作ると、別の端末でも同じデータでプレイできます。今この端末で遊んでいるゲストの記録（解きかけ・ベストスコア）は、アカウント登録／ログインしたときにアカウントへ引き継がれます。</p>
+<p style="margin:10px 0 2px"><b>新規登録</b></p>
+<input type="text" id="reg-nick" maxlength="20" placeholder="ニックネーム">
+<input type="password" id="reg-pass" placeholder="パスワード（6文字以上）">
+<button class="primary" id="reg-btn">アカウントを作成</button>
+<p class="ng" id="reg-err"></p>
+<p style="margin:14px 0 2px"><b>ログイン</b></p>
+<input type="text" id="login-nick2" maxlength="20" placeholder="ニックネーム">
+<input type="password" id="login-pass2" placeholder="パスワード">
+<button class="sub" id="login-btn2" style="width:100%">ログイン</button>
+<p class="ng" id="login-err2"></p>
+</div>
 </div>
 <div class="card">
 <button class="sub" id="show-ranking" style="width:100%">ランキングを見る</button>
@@ -197,8 +225,15 @@ renderHome();
 show("scr-home");
 }
 
+function renderAccount() {
+const loggedIn = !!(USER_STATE && USER_STATE.is_account);
+$("account-loggedin").classList.toggle("hidden", !loggedIn);
+$("account-guest").classList.toggle("hidden", loggedIn);
+if (loggedIn) $("account-name").textContent = USER_STATE.nickname;
+}
 function renderHome() {
 $("home-nick").textContent = USER_STATE.nickname;
+renderAccount();
 const picker = $("exam-picker"); picker.innerHTML = "";
 EXAM_LIST.forEach(e => {
 const b = document.createElement("button");
@@ -229,7 +264,34 @@ $("rename-btn").onclick = async () => {
 const nick = prompt("新しいニックネーム", $("home-nick").textContent);
 if (!nick ||!nick.trim()) return;
 const r = await api("/api/nickname", {token, nickname: nick.trim()});
-if (r.nickname) { $("home-nick").textContent = r.nickname; if (USER_STATE) USER_STATE.nickname = r.nickname;}
+if (r.error) { alert(r.error); return;}
+if (r.nickname) { $("home-nick").textContent = r.nickname; if (USER_STATE) USER_STATE.nickname = r.nickname; renderAccount();}
+};
+async function doAccountLogin(nickId, passId, errId) {
+const nick = $(nickId).value.trim(), pass = $(passId).value, err = $(errId);
+if (!nick || !pass) { err.textContent = "ニックネームとパスワードを入力してください"; return;}
+const r = await api("/api/account/login", {nickname: nick, password: pass, token});
+if (r.error) { err.textContent = r.error; return;}
+token = r.token; localStorage.setItem("geomock_token", token);
+boot();
+}
+$("login-btn").onclick = () => doAccountLogin("login-nick", "login-pass", "login-err");
+$("login-btn2").onclick = () => doAccountLogin("login-nick2", "login-pass2", "login-err2");
+$("reg-btn").onclick = async () => {
+const nick = $("reg-nick").value.trim(), pass = $("reg-pass").value, err = $("reg-err");
+if (!nick) { err.textContent = "ニックネームを入力してください"; return;}
+if (pass.length < 6) { err.textContent = "パスワードは6文字以上にしてください"; return;}
+const r = await api("/api/account/register", {nickname: nick, password: pass, token});
+if (r.error) { err.textContent = r.error; return;}
+token = r.token; localStorage.setItem("geomock_token", token);
+boot();
+};
+$("logout-btn").onclick = async () => {
+stopHeartbeat();
+await api("/api/logout", {token});
+localStorage.removeItem("geomock_token");
+token = ""; USER_STATE = null; state = null;
+show("scr-setup");
 };
 
 function curElapsed() {
@@ -237,6 +299,47 @@ if (!state) return 0;
 if (state.paused) return state.elapsedBase;
 return state.elapsedBase + Math.floor((Date.now() - state.segmentStart) / 1000);
 }
+let hbId = null;
+function startHeartbeat() {
+stopHeartbeat();
+if (!state || state.mode!== "exam" || state.paused) return;
+hbId = setInterval(sendHeartbeat, 10000);
+sendHeartbeat();
+}
+function stopHeartbeat() { if (hbId) { clearInterval(hbId); hbId = null;}}
+async function sendHeartbeat() {
+if (!state || state.mode!== "exam" || state.paused) return;
+try {
+const r = await api("/api/heartbeat", {token, exam: state.exam});
+if (r && r.status === "paused" && state && !state.paused) enterPaused(r.elapsed);
+} catch (e) {}
+}
+function enterPaused(elapsed) {
+if (!state) return;
+state.paused = true;
+state.elapsedBase = elapsed;
+state.elapsed = elapsed;
+stopHeartbeat();
+showPause();
+}
+function beaconPause() {
+if (!state || state.mode!== "exam" || state.paused) return;
+const body = JSON.stringify({token, exam: state.exam});
+const url = "/api/pause?token=" + encodeURIComponent(token) + "&exam=" + encodeURIComponent(state.exam);
+if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], {type: "application/json"}));
+else fetch("/api/pause", {method: "POST", headers: {"Content-Type": "application/json"}, body, keepalive: true});
+}
+window.addEventListener("pagehide", beaconPause);
+document.addEventListener("visibilitychange", async () => {
+if (document.hidden) { beaconPause(); return;}
+if (state && state.mode === "exam" && !state.paused) {
+try {
+const st = await api("/api/state?token=" + token);
+const att = st.attempts && st.attempts[state.exam];
+if (att && att.status === "paused") enterPaused(att.elapsed);
+} catch (e) {}
+}
+});
 function startExam(mode, saved) {
 state = { mode, exam: EXAM_ID, answers: {}, current: 0, elapsed: 0,
 elapsedBase: 0, segmentStart: Date.now(), paused: false, checked: {}};
@@ -254,6 +357,7 @@ show("scr-exam");
 renderQ();
 timerId = setInterval(tick, 1000);
 tick();
+if (state.mode === "exam") startHeartbeat();
 }
 function tick() {
 if (!state || state.paused) return;
@@ -268,11 +372,13 @@ if (state.elapsed % 15 === 0) save();
 }
 async function save() {
 if (!state) return;
-await api("/api/save", {token, exam: state.exam, mode: state.mode, answers: state.answers,
+const r = await api("/api/save", {token, exam: state.exam, mode: state.mode, answers: state.answers,
 current_q: state.current, elapsed: curElapsed()});
+if (r && r.status === "paused" && state && state.mode === "exam" && !state.paused) enterPaused(r.elapsed);
 }
 function showPause() {
 clearInterval(timerId);
+stopHeartbeat();
 $("pause-elapsed").textContent = fmtTime(state.elapsedBase);
 $("pause-remaining").textContent = fmtTime(EXAM.time_limit_sec - state.elapsedBase);
 show("scr-pause");
@@ -300,8 +406,9 @@ renderQ();
 clearInterval(timerId);
 timerId = setInterval(tick, 1000);
 tick();
+startHeartbeat();
 };
-$("pause-home-btn").onclick = () => { clearInterval(timerId); state = null; boot();};
+$("pause-home-btn").onclick = () => { clearInterval(timerId); stopHeartbeat(); state = null; boot();};
 
 function renderQ() {
 $("pause-btn").classList.toggle("hidden", !(state && state.mode === "exam" &&!state.paused));
@@ -366,9 +473,17 @@ $("submit-btn").onclick = () => { if (confirm("提出しますか？")) submit()
 
 async function submit() {
 clearInterval(timerId);
+stopHeartbeat();
 const examUsed = EXAM, examIdUsed = state.exam;
 const answers = {...state.answers}; delete answers._started;
 const r = await api("/api/submit", {token, exam: examIdUsed, mode: state.mode, answers});
+if (r.error) {
+const st = await api("/api/state?token=" + token);
+const att = st.attempts && st.attempts[examIdUsed];
+state = null;
+if (att) startExam(att.mode, att); else boot();
+return;
+}
 state = null;
 $("r-exam-title").textContent = examUsed.title + "（" + examLabel(examIdUsed) + "）の結果";
 $("r-score").textContent = r.score;
